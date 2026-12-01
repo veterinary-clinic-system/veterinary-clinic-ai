@@ -10,7 +10,7 @@
         }
     ],
     "triage_result": {
-        "color_code": "RED", // RED, ORANGE, YELLOW, GREEN, BLUE
+        "color_code": "RED", // RED, ORANGE, YELLOW, BLUE, GREEN
         "reasoning": "Phát hiện triệu chứng co giật mức độ cao"
     }
 }

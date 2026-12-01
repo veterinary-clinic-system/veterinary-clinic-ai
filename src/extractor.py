@@ -98,23 +98,39 @@ WEIGHT_CRITERIA = {
     "W03": "Thừa cân / béo phì (overweight) so với chuẩn của loài, giống và độ tuổi",
 }
 
+TRIAGE_PRIORITY_ORDER = ("RED", "ORANGE", "YELLOW", "BLUE", "GREEN")
+
+TRIAGE_SEVERITY = {code: rank for rank, code in enumerate(TRIAGE_PRIORITY_ORDER)}
+
 TRIAGE_CRITERIA = {
     "RED": (
-        "Cực kỳ nguy kịch / Cấp cứu tối khẩn (đe dọa tính mạng ngay lập tức: co giật "
-        "nặng, khó thở tím tái, sùi bọt mép, xuất huyết cấp, sốt sữa cấp...)"
+        "Nguy kịch / Cấp cứu tối khẩn (ưu tiên cao nhất — đe dọa tính mạng ngay lập tức: "
+        "co giật nặng, khó thở tím tái, sùi bọt mép, xuất huyết cấp, sốt sữa cấp...)"
     ),
-    "ORANGE": "Nguy cơ cao / Khẩn cấp (mệt lả nặng, đau đớn dữ dội, mất nước nghiêm trọng...)",
-    "YELLOW": "Bán khẩn (cần thăm khám trong ngày: nôn tiêu chảy nhẹ, sốt vừa, mẩn ngứa...)",
-    "GREEN": "Ít khẩn cấp / Ổn định (triệu chứng nhẹ, tiến triển mạn tính)",
-    "BLUE": "Không khẩn cấp (chăm sóc thông thường)",
+    "ORANGE": (
+        "Rất khẩn cấp / Nguy cơ cao (mệt lả nặng, đau đớn dữ dội, mất nước nghiêm trọng, "
+        "nôn hoặc đi ngoài ra máu...)"
+    ),
+    "YELLOW": (
+        "Khẩn cấp / Bán khẩn (cần thăm khám trong ngày: nôn tiêu chảy, sốt vừa, mẩn ngứa, "
+        "đi khập khiễng...)"
+    ),
+    "BLUE": (
+        "Nhẹ / Ít khẩn cấp (xếp trên GREEN: triệu chứng nhẹ, tiến triển mạn tính hoặc cần "
+        "bác sĩ kiểm tra nhưng không gấp)"
+    ),
+    "GREEN": (
+        "Định kỳ / Không khẩn cấp (ưu tiên thấp nhất: thú cưng ổn định, khám sức khỏe "
+        "định kỳ, tiêm phòng, chăm sóc thông thường)"
+    ),
 }
 
 TRIAGE_LABELS = {
-    "RED": "Tối khẩn",
-    "ORANGE": "Khẩn cấp",
-    "YELLOW": "Bán khẩn",
-    "GREEN": "Ổn định",
-    "BLUE": "Không khẩn cấp",
+    "RED": "Nguy kịch",
+    "ORANGE": "Rất khẩn cấp",
+    "YELLOW": "Khẩn cấp",
+    "BLUE": "Nhẹ / Ít khẩn cấp",
+    "GREEN": "Định kỳ / Không khẩn cấp",
 }
 
 # Ordered score levels. The severity scale starts at intensity 1; on the
@@ -391,7 +407,9 @@ class JevSymptomExtractor:
             "triage": {
                 "type": "choice",
                 "instructions": (
-                    "Theo thang phân loại cấp cứu thú y, ca bệnh này khẩn cấp ở mức nào? "
+                    "Theo thang phân loại cấp cứu thú y (thứ tự giảm dần: "
+                    "RED > ORANGE > YELLOW > BLUE > GREEN; trong đó BLUE là nhẹ / ít khẩn cấp "
+                    "xếp TRÊN GREEN là định kỳ / không khẩn cấp), ca bệnh này khẩn cấp ở mức nào? "
                     "Xét toàn bộ thông tin thú cưng, `selected_symptoms`, `describe` và "
                     "`media_findings` (ghi nhận từ ảnh, video, nếu có)."
                 ),
@@ -585,7 +603,7 @@ class JevSymptomExtractor:
 {lines(WEIGHT_CRITERIA)}
   Không có cân nặng thì để null.
 - "symptoms": các triệu chứng thú cưng đang có, CHỈ dùng mã trong DANH MỤC TRIỆU CHỨNG bên dưới; "intensity": 1 = nhẹ, 2 = vừa, 3 = nặng. Luôn gồm mọi triệu chứng chủ nuôi đã chọn; không thêm triệu chứng không được mô tả hay quan sát thấy.
-- "color_code": mức ưu tiên cấp cứu, một trong:
+- "color_code": mức ưu tiên cấp cứu theo thứ tự giảm dần RED > ORANGE > YELLOW > BLUE > GREEN (BLUE là nhẹ / ít khẩn cấp, xếp TRÊN GREEN là định kỳ / không khẩn cấp), một trong:
 {lines(TRIAGE_CRITERIA)}
 - "reasoning": 1-2 câu tiếng Việt gửi thẳng cho chủ nuôi, giải thích vì sao ca bệnh ở mức ưu tiên này. Không kê thuốc, không khẳng định chẩn đoán.
 

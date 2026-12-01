@@ -18,7 +18,7 @@ from src.db import (
     update_disease,
     update_symptom,
 )
-from src.extractor import JevSymptomExtractor
+from src.extractor import JevSymptomExtractor, TRIAGE_LABELS, TRIAGE_PRIORITY_ORDER
 from src.matrix_engine import MatrixEngine
 from src.schemas import (
     AskRequest,
@@ -666,11 +666,8 @@ async def get_meta() -> Dict[str, Any]:
             {"code": "A03", "label": "Già (> 7 tuổi)"},
         ],
         "triage_colors": [
-            {"code": "RED", "label": "Tối khẩn"},
-            {"code": "ORANGE", "label": "Khẩn cấp"},
-            {"code": "YELLOW", "label": "Bán khẩn"},
-            {"code": "GREEN", "label": "Ổn định"},
-            {"code": "BLUE", "label": "Không khẩn cấp"},
+            {"code": code, "label": TRIAGE_LABELS[code]}
+            for code in TRIAGE_PRIORITY_ORDER
         ],
         "limits": {
             "max_images": MAX_IMAGE_COUNT,

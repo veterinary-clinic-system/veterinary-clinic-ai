@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class PetInfoInput(BaseModel):
@@ -63,9 +63,25 @@ class SymptomIntensity(BaseModel):
     intensity: int = Field(ge=1, le=3)
 
 
+TriageColorCode = Literal["RED", "ORANGE", "YELLOW", "BLUE", "GREEN"]
+
+
 class TriageResult(BaseModel):
-    color_code: str
+    color_code: TriageColorCode = Field(
+        description=(
+            "Mức ưu tiên cấp cứu theo thứ tự giảm dần: "
+            "RED (Nguy kịch) > ORANGE (Rất khẩn cấp) > YELLOW (Khẩn cấp) > "
+            "BLUE (Nhẹ / Ít khẩn cấp) > GREEN (Định kỳ / Không khẩn cấp)."
+        ),
+    )
     reasoning: str
+
+    @field_validator("color_code", mode="before")
+    @classmethod
+    def normalize_color_code(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            return value.strip().upper()
+        return value
 
 
 class CompiledExtractionOutput(BaseModel):
