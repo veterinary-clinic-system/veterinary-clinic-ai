@@ -2,6 +2,7 @@ import json
 import logging
 import os
 from typing import Any, Dict, List, Optional
+from urllib.parse import urlparse
 import psycopg2
 from psycopg2.extras import RealDictCursor
 from dotenv import load_dotenv
@@ -10,15 +11,48 @@ load_dotenv()
 logger = logging.getLogger(__name__)
 
 
+def _resolve_sslmode(host: str) -> Optional[str]:
+    explicit_mode = os.getenv("DB_SSLMODE", "").strip().lower()
+    if explicit_mode:
+        return explicit_mode
+
+    raw_ssl = os.getenv("DB_SSL", "").strip().lower()
+    if raw_ssl in {"false", "0", "disable"}:
+        return "disable"
+    if raw_ssl in {"true", "1", "require", "no-verify"}:
+        return "require"
+    if raw_ssl in {"verify-ca", "verify-full", "prefer", "allow"}:
+        return raw_ssl
+
+    if host.endswith(".neon.tech"):
+        return "require"
+    return None
+
+
 def get_db_connection():
-    """Create a new connection to PostgreSQL using .env variables."""
-    return psycopg2.connect(
-        host=os.getenv("DB_HOST", "localhost"),
-        port=int(os.getenv("DB_PORT", 5432)),
-        user=os.getenv("DB_USERNAME", "vetclinic"),
-        password=os.getenv("DB_PASSWORD", "vetclinic"),
-        dbname=os.getenv("DB_DATABASE", "veterinary_clinic"),
-    )
+    """Create a new connection to PostgreSQL using DATABASE_URL or DB_* variables."""
+    database_url = os.getenv("DATABASE_URL", "").strip()
+    if database_url:
+        kwargs: Dict[str, Any] = {}
+        if "sslmode=" not in database_url.lower():
+            hostname = (urlparse(database_url).hostname or "").lower()
+            sslmode = _resolve_sslmode(hostname)
+            if sslmode:
+                kwargs["sslmode"] = sslmode
+        return psycopg2.connect(database_url, **kwargs)
+
+    host = os.getenv("DB_HOST", "localhost").strip() or "localhost"
+    kwargs = {
+        "host": host,
+        "port": int(os.getenv("DB_PORT", 5432)),
+        "user": os.getenv("DB_USERNAME", "vetclinic"),
+        "password": os.getenv("DB_PASSWORD", "vetclinic"),
+        "dbname": os.getenv("DB_DATABASE", "veterinary_clinic"),
+    }
+    sslmode = _resolve_sslmode(host.lower())
+    if sslmode:
+        kwargs["sslmode"] = sslmode
+    return psycopg2.connect(**kwargs)
 
 
 def init_db() -> None:
