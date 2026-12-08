@@ -80,13 +80,27 @@ class TriagePriorityOrderTest(unittest.IsolatedAsyncioTestCase):
         blue_reasoning = JevSymptomExtractor._triage_reasoning(
             "BLUE", 0.78, [{"symptom": "SY001", "intensity": 1}], names
         )
-        self.assertIn("Nhẹ / Ít khẩn cấp (BLUE)", blue_reasoning)
+        self.assertIn("Xanh dương - Nhẹ", blue_reasoning)
+        self.assertNotIn("(BLUE)", blue_reasoning)
         self.assertIn("xác suất 78%", blue_reasoning)
-        self.assertIn("Hôi miệng (nhẹ)", blue_reasoning)
+        self.assertIn("Hôi miệng (mức nhẹ)", blue_reasoning)
 
         green_reasoning = JevSymptomExtractor._triage_reasoning("GREEN", 0.91, [], names)
-        self.assertIn("Định kỳ / Không khẩn cấp (GREEN)", green_reasoning)
+        self.assertIn("Xanh lá - Định kỳ", green_reasoning)
+        self.assertNotIn("(GREEN)", green_reasoning)
         self.assertIn("xác suất 91%", green_reasoning)
+
+    def test_symptom_name_with_severity_gets_no_duplicate_label(self) -> None:
+        names = {"SY010": "Yếu sức / Suy nhược nặng", "SY011": "Ngứa da dữ dội"}
+        reasoning = JevSymptomExtractor._triage_reasoning(
+            "RED",
+            1.0,
+            [{"symptom": "SY010", "intensity": 3}, {"symptom": "SY011", "intensity": 1}],
+            names,
+        )
+        self.assertIn("Yếu sức / Suy nhược nặng", reasoning)
+        self.assertNotIn("(nặng)", reasoning)
+        self.assertNotIn("dữ dội (", reasoning)
 
     async def test_jev_extract_returns_blue_mild_and_green_routine_properly(self) -> None:
         extractor = self._make_extractor()
@@ -105,7 +119,7 @@ class TriagePriorityOrderTest(unittest.IsolatedAsyncioTestCase):
         )
         blue_compiled = await extractor._jev_extract(pet_info, "case", catalog, set(), names)
         self.assertEqual(blue_compiled.triage_result.color_code, "BLUE")
-        self.assertIn("Nhẹ / Ít khẩn cấp (BLUE)", blue_compiled.triage_result.reasoning)
+        self.assertIn("Xanh dương - Nhẹ", blue_compiled.triage_result.reasoning)
 
         extractor._decide = AsyncMock(
             return_value={
@@ -118,7 +132,7 @@ class TriagePriorityOrderTest(unittest.IsolatedAsyncioTestCase):
         )
         green_compiled = await extractor._jev_extract(pet_info, "case", catalog, set(), names)
         self.assertEqual(green_compiled.triage_result.color_code, "GREEN")
-        self.assertIn("Định kỳ / Không khẩn cấp (GREEN)", green_compiled.triage_result.reasoning)
+        self.assertIn("Xanh lá - Định kỳ", green_compiled.triage_result.reasoning)
 
     def test_compile_llm_answer_accepts_blue_and_green_and_rejects_unknown_color(self) -> None:
         extractor = self._make_extractor()
@@ -134,7 +148,7 @@ class TriagePriorityOrderTest(unittest.IsolatedAsyncioTestCase):
             names,
         )
         self.assertEqual(blue_out.triage_result.color_code, "BLUE")
-        self.assertIn("Nhẹ / Ít khẩn cấp (BLUE)", blue_out.triage_result.reasoning)
+        self.assertIn("Xanh dương - Nhẹ", blue_out.triage_result.reasoning)
 
         green_out = extractor._compile_llm_answer(
             {"breed": "BR002", "gender": "F", "weight": "W02", "color_code": "GREEN", "symptoms": []},
@@ -144,7 +158,7 @@ class TriagePriorityOrderTest(unittest.IsolatedAsyncioTestCase):
             names,
         )
         self.assertEqual(green_out.triage_result.color_code, "GREEN")
-        self.assertIn("Định kỳ / Không khẩn cấp (GREEN)", green_out.triage_result.reasoning)
+        self.assertIn("Xanh lá - Định kỳ", green_out.triage_result.reasoning)
 
         with self.assertRaises(ValueError):
             extractor._compile_llm_answer(

@@ -133,6 +133,17 @@ TRIAGE_LABELS = {
     "GREEN": "Định kỳ / Không khẩn cấp",
 }
 
+# Nhãn dùng trong câu nhận định gửi chủ nuôi: khớp badge mã màu trên web/mobile để khách
+# không thấy 2 tên khác nhau cho cùng một mức (trước đây YELLOW = "Khẩn cấp" trong khi badge
+# là "Vàng - Cần theo dõi").
+TRIAGE_DISPLAY_LABELS = {
+    "RED": "Đỏ - Cấp cứu",
+    "ORANGE": "Cam - Khẩn cấp",
+    "YELLOW": "Vàng - Cần theo dõi",
+    "BLUE": "Xanh dương - Nhẹ",
+    "GREEN": "Xanh lá - Định kỳ",
+}
+
 # Ordered score levels. The severity scale starts at intensity 1; on the
 # presence scale level 0 means "absent" and levels 1-3 are the intensities.
 SEVERITY_LEVELS = [
@@ -148,6 +159,17 @@ PRESENCE_LEVELS = [
 INTENSITY_LABELS = {1: "nhẹ", 2: "vừa", 3: "nặng"}
 
 MEDIA_UNREAD_NOTE = "Chưa đọc được ảnh/video gửi kèm nên đánh giá chỉ dựa trên mô tả."
+
+# Tên triệu chứng đã tự mang mức độ ("Suy nhược nặng", "Ngứa da dữ dội") thì không ghép thêm
+# nhãn cường độ, tránh "Suy nhược nặng (nặng)" hay mâu thuẫn "Ngứa da dữ dội (nhẹ)".
+_SEVERITY_WORDS = ("nhẹ", "vừa", "nặng", "dữ dội", "nghiêm trọng", "nhiều", "cấp")
+
+
+def _symptom_with_intensity(name: str, intensity: int) -> str:
+    lowered = name.lower()
+    if any(word in lowered for word in _SEVERITY_WORDS):
+        return name
+    return f"{name} (mức {INTENSITY_LABELS[intensity]})"
 
 
 class JevError(RuntimeError):
@@ -716,7 +738,7 @@ DANH MỤC TRIỆU CHỨNG:
         names: Dict[str, str],
     ) -> str:
         """Explain the triage in Vietnamese; Jev itself returns no text."""
-        reasoning = f"Phân loại {TRIAGE_LABELS.get(color_code, color_code)} ({color_code})"
+        reasoning = f"Phân loại {TRIAGE_DISPLAY_LABELS.get(color_code, color_code)}"
         if probability is not None:
             reasoning += f" với xác suất {probability:.0%}"
 
@@ -724,7 +746,7 @@ DANH MỤC TRIỆU CHỨNG:
         if not notable:
             return f"{reasoning}. Không ghi nhận triệu chứng nào trong danh mục."
         listed = ", ".join(
-            f"{names[item['symptom']]} ({INTENSITY_LABELS[item['intensity']]})"
+            _symptom_with_intensity(names[item["symptom"]], item["intensity"])
             for item in notable
         )
         return f"{reasoning}. Triệu chứng nổi bật: {listed}."
