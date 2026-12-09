@@ -97,6 +97,11 @@ jobs:
           command_timeout: 12m
           script: |
             set -e
+            # Ổ đĩa máy chủ từng đầy ("No space left on device") làm hỏng `git pull`:
+            # dọn image Docker cũ không dùng tới (giữ lại image của 3 ngày gần nhất) trước.
+            docker image prune -af --filter "until=72h" >/dev/null 2>&1 || true
+            docker builder prune -af >/dev/null 2>&1 || true
+            df -h / | tail -1
             cd "${VCMS_DIR/#\~/$HOME}"
             git pull --ff-only origin master
             bash deploy/deploy.sh ai
